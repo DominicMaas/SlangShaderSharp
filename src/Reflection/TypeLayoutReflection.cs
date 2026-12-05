@@ -317,12 +317,26 @@ public readonly partial struct TypeLayoutReflection : IEquatable<TypeLayoutRefle
         return spReflectionTypeLayout_getBindingRangeImageFormat(this, index);
     }
 
+    /// <summary>
+    ///     Get the index of the descriptor set containing a binding range.
+    ///     This is an index into this type layout's descriptor sets, not a Vulkan descriptor-set
+    ///     number. Pass it to <see cref="GetDescriptorSetSpaceOffset"/> to query the set's space offset.
+    ///     A binding range without a descriptor set may return an invalid value when the count is
+    ///     zero; check <see cref="GetBindingRangeDescriptorRangeCount"/> before enumerating its descriptor
+    ///     ranges.
+    /// </summary>
     public nint GetBindingRangeDescriptorSetIndex(nint index)
     {
         if (this == Null) return 0;
         return spReflectionTypeLayout_getBindingRangeDescriptorSetIndex(this, index);
     }
 
+    /// <summary>
+    ///     Get the first descriptor-range index for a binding range within its descriptor set.
+    ///     This is not a Vulkan binding number. Use it with <see cref="GetBindingRangeDescriptorSetIndex"/>
+    ///     as the arguments to <see cref="GetDescriptorSetDescriptorRangeIndexOffset"/>. The number of
+    ///     consecutive descriptor ranges is given by <see cref="GetBindingRangeDescriptorRangeCount"/>.
+    /// </summary>
     public nint GetBindingRangeFirstDescriptorRangeIndex(nint index)
     {
         if (this == Null) return 0;
@@ -335,6 +349,13 @@ public readonly partial struct TypeLayoutReflection : IEquatable<TypeLayoutRefle
         return spReflectionTypeLayout_getBindingRangeDescriptorRangeCount(this, index);
     }
 
+    /// <summary>
+    ///     Get the register-space offset of the descriptor set at <paramref name="setIndex"/>.
+    ///     For Vulkan descriptor-backed resources, this is the descriptor-set offset, which can
+    ///     differ from <paramref name="setIndex"/>.
+    ///     Like other type-layout offsets, it is relative to this layout; account for enclosing
+    ///     variable-layout offsets when determining a cumulative binding location.
+    /// </summary>
     public nint GetDescriptorSetSpaceOffset(nint setIndex)
     {
         if (this == Null) return 0;
@@ -347,6 +368,15 @@ public readonly partial struct TypeLayoutReflection : IEquatable<TypeLayoutRefle
         return spReflectionTypeLayout_getDescriptorSetDescriptorRangeCount(this, setIndex);
     }
 
+    /// <summary>
+    ///     Get the index offset for a descriptor range within a descriptor set.
+    ///     <paramref name="setIndex"/> and <paramref name="rangeIndex"/> are indices into this type layout's
+    ///     descriptor sets and descriptor ranges, respectively. For Vulkan descriptor-backed resources, the
+    ///     result is the binding offset, not <paramref name="rangeIndex"/>. Account for enclosing
+    ///     variable-layout offsets when determining a cumulative binding location.
+    ///     Returns <c>SLANG_UNKNOWN_SIZE</c> when the offset depends on unresolved generic parameters or
+    ///     link-time constants.
+    /// </summary>
     public nint GetDescriptorSetDescriptorRangeIndexOffset(nint setIndex, nint rangeIndex)
     {
         if (this == Null) return 0;

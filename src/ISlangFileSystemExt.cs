@@ -54,13 +54,18 @@ public unsafe partial interface ISlangFileSystemExt : ISlangFileSystem
     /// <summary>
     ///     Calculate a path combining the 'fromPath' with 'path'
     ///
+    ///     The result is in simplified form: <c>.</c> and <c>x/..</c> segments are collapsed and <c>/</c> is used
+    ///     as the separator, matching what GetPath() returns for PathKind.Simplified. An empty
+    ///     combination yields ".". Implementations of this interface must return the simplified
+    ///     spelling.
+    ///
     ///     The client must ensure the blob be released when no longer used, otherwise memory will leak.
     /// </summary>
     /// <param name="fromPathType">How to interpret the from path - as a file or a directory.</param>
     /// <param name="fromPath">The from path.</param>
     /// <param name="path">Path to be determined relative to the fromPath</param>
     /// <param name="pathOut">Holds the string which is the relative path. The string is held in the blob zero terminated.</param>
-    /// <returns>A `SlangResult` to indicate success or failure in loading the file.</returns>
+    /// <returns><c>SLANG_OK</c> on success, or <c>SLANG_E_INVALID_ARG</c> if <paramref name="fromPathType"/> is not a valid <see cref="SlangPathType"/>.</returns>
     [PreserveSig]
     SlangResult CalcCombinedPath(
         SlangPathType fromPathType,
