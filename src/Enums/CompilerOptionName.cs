@@ -552,7 +552,8 @@ public enum CompilerOptionName
     ///     code with the downstream compiler or validator that matches the target (for example the
     ///     Metal compiler for <c>metal</c>, or the SPIR-V validator for <c>spirv</c>). The compile fails if
     ///     the downstream tool is not available, cannot run, or reports an error, and also if the
-    ///     target has no downstream tool.
+    ///     target has no downstream tool. NVRTC compiles only device code, so a <c>cuda</c> shader with
+    ///     host code, such as a function with the <c>CudaHost</c> attribute, fails with this option.
     /// </summary>
     ValidateWithDownstreamCompiler = 165,
 
