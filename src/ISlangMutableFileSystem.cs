@@ -30,7 +30,11 @@ public unsafe partial interface ISlangMutableFileSystem : ISlangFileSystemExt
     ///     same contents.
     /// </summary>
     /// <param name="path">The path for data to be saved to</param>
-    /// <param name="dataBlob">The data to be saved</param>
+    /// <param name="dataBlob">
+    ///     The <see cref="ISlangBlob"/> to be saved, as a native pointer. It stays owned by the caller: one from
+    ///     <see cref="ComWrappers.TryGetComInstance"/> comes with a reference that has to be released with
+    ///     <see cref="Marshal.Release"/> after the call, or the blob leaks.
+    /// </param>
     /// <returns>SLANG_OK if successful (SLANG_E_NOT_IMPLEMENTED if not implemented, or some other error code)</returns>
     [PreserveSig]
     SlangResult SaveFileBlob(

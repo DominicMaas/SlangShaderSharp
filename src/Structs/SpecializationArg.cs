@@ -68,15 +68,19 @@ internal static unsafe class SpecializationArgMarshaller
 {
     public static SpecializationArgUnmanaged ConvertToUnmanaged(SpecializationArg managed)
     {
-        return new SpecializationArgUnmanaged
+        var unmanaged = new SpecializationArgUnmanaged { kind = managed.Kind };
+
+        // The fields overlap, so only the one that belongs to the kind can be written
+        if (managed.Kind == SpecializationArgKind.Expr)
         {
-            kind = managed.Kind,
-            union = new SpecializationArgUnmanaged.SpecializationArgUnionUnmanaged
-            {
-                type = managed.Value.Type.Handle,
-                expr = Utf8StringMarshaller.ConvertToUnmanaged(managed.Value.Expression)
-            }
-        };
+            unmanaged.union.expr = Utf8StringMarshaller.ConvertToUnmanaged(managed.Value.Expression);
+        }
+        else
+        {
+            unmanaged.union.type = managed.Value.Type.Handle;
+        }
+
+        return unmanaged;
     }
 
     public static SpecializationArg ConvertToManaged(SpecializationArgUnmanaged unmanaged)
@@ -84,16 +88,18 @@ internal static unsafe class SpecializationArgMarshaller
         return new SpecializationArg
         {
             Kind = unmanaged.kind,
-            Value = new SpecializationArg.SpecializationArgUnion
-            {
-                Type = new TypeReflection(unmanaged.union.type),
-                Expression = Utf8StringMarshaller.ConvertToManaged(unmanaged.union.expr)
-            }
+            Value = unmanaged.kind == SpecializationArgKind.Expr
+                ? new SpecializationArg.SpecializationArgUnion { Expression = Utf8StringMarshaller.ConvertToManaged(unmanaged.union.expr) }
+                : new SpecializationArg.SpecializationArgUnion { Type = new TypeReflection(unmanaged.union.type) }
         };
     }
 
     public static void Free(SpecializationArgUnmanaged unmanaged)
     {
-        Utf8StringMarshaller.Free(unmanaged.union.expr);
+        // A type is owned by Slang
+        if (unmanaged.kind == SpecializationArgKind.Expr)
+        {
+            Utf8StringMarshaller.Free(unmanaged.union.expr);
+        }
     }
 }

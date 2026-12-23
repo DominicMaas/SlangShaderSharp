@@ -119,7 +119,7 @@ public partial class Slang
     /// <returns>SLANG_OK on success, or an error code on failure.</returns>
     [LibraryImport(LibraryName, EntryPoint = "slang_loadModuleInfoFromIRBlob", StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = new Type[] { typeof(CallConvStdcall) })]
-    public static partial SlangResult LoadModuleInfoFromIRBlob(ISession session, ReadOnlySpan<byte> source, nuint sourceSize, out nint moduleVersion, out string moduleCompilerVersion, out string moduleName);
+    public static partial SlangResult LoadModuleInfoFromIRBlob(ISession session, ReadOnlySpan<byte> source, nuint sourceSize, out nint moduleVersion, [MarshalUsing(typeof(NoFreeUtf8StringMarshaller))] out string moduleCompilerVersion, [MarshalUsing(typeof(NoFreeUtf8StringMarshaller))] out string moduleName);
 
     /// <summary>
     ///     Create a global session, with the built-in core module.

@@ -1,5 +1,6 @@
 ﻿using Shouldly;
 using SlangShaderSharp.Tests.Support;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace SlangShaderSharp.Tests;
@@ -360,4 +361,38 @@ public class ComOwnershipTests
             ComRefCount.RestoreManagedTo<ISlangSharedLibraryLoader>(loader, expected);
         }
     }
+
+    /// <summary>
+    ///     <c>Linkage::createCompositeComponentType</c> takes its own references to the components, and drops
+    ///     them along with the composite. The binding has to give back the ones it took to get the pointers.
+    /// </summary>
+    [Fact]
+    public void CreateCompositeComponentTypeDoesNotLeakItsComponents()
+    {
+        var session = CreateSession(CreateGlobalSession());
+        var module = LoadShader(session, "MyShader");
+        module.FindEntryPointByName("computeMain", out var entryPoint).Succeeded.ShouldBeTrue();
+
+        // Putting them in the array makes their wrappers cache IComponentType, which holds a reference of its own
+        IComponentType[] components = [module, entryPoint];
+
+        var expectedModule = ComRefCount.Read(module);
+        var expectedEntryPoint = ComRefCount.Read(entryPoint);
+
+        for (var call = 1; call <= 3; call++)
+        {
+            CreateAndDropComposite(session, components);
+
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
+            ComRefCount.Read(module).ShouldBe(expectedModule, $"CreateCompositeComponentType() call {call} leaked the module.");
+            ComRefCount.Read(entryPoint).ShouldBe(expectedEntryPoint, $"CreateCompositeComponentType() call {call} leaked the entry point.");
+        }
+    }
+
+    // Not inlined, so nothing keeps the composite alive after this returns
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void CreateAndDropComposite(ISession session, IComponentType[] components) =>
+        session.CreateCompositeComponentType(components, out _, out _).Succeeded.ShouldBeTrue();
 }

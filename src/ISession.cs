@@ -104,6 +104,11 @@ public unsafe partial interface ISession
     ///     It is an error to create a composite component type that recursively
     ///     aggregates a single module more than once.
     /// </summary>
+    /// <remarks>
+    ///     Prefer the overload taking a span of <see cref="IComponentType"/>, which handles the pointers for you. The
+    ///     pointers passed here stay owned by the caller: ones from <see cref="ComWrappers.TryGetComInstance"/> come with
+    ///     a reference that has to be released with <see cref="Marshal.Release"/> after the call, or the component leaks.
+    /// </remarks>
     [PreserveSig]
     SlangResult CreateCompositeComponentType(
         nint* componentTypes,
@@ -357,15 +362,28 @@ public static class ISessionExtensions
         public unsafe SlangResult CreateCompositeComponentType(ReadOnlySpan<IComponentType> componentTypes, out IComponentType compositeComponentType, out ISlangBlob? diagnostics)
         {
             var pointers = stackalloc nint[componentTypes.Length];
-            for (int i = 0; i < componentTypes.Length; i++)
+            var acquired = 0;
+
+            try
             {
-                if (!ComWrappers.TryGetComInstance(componentTypes[i], out nint pointer))
-                    throw new InvalidOperationException("Failed to get COM pointer for component type.");
+                for (; acquired < componentTypes.Length; acquired++)
+                {
+                    if (!ComWrappers.TryGetComInstance(componentTypes[acquired], out nint pointer))
+                        throw new InvalidOperationException("Failed to get COM pointer for component type.");
 
-                pointers[i] = pointer;
+                    pointers[acquired] = pointer;
+                }
+
+                return session.CreateCompositeComponentType(pointers, componentTypes.Length, out compositeComponentType, out diagnostics);
             }
-
-            return session.CreateCompositeComponentType(pointers, componentTypes.Length, out compositeComponentType, out diagnostics);
+            finally
+            {
+                // TryGetComInstance adds a reference, and the composite keeps its own
+                for (int i = 0; i < acquired; i++)
+                {
+                    Marshal.Release(pointers[i]);
+                }
+            }
         }
 
         public unsafe SlangResult GetDynamicObjectRTTIBytes(

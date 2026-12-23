@@ -161,3 +161,18 @@ internal static unsafe class SessionDescMarshaller
         NativeMemory.Free(strings);
     }
 }
+
+/// <summary>
+///     For a description that Slang fills in. Slang needs to know the size of the struct it is given, and keeps
+///     owning everything it points to, so unlike <see cref="SessionDescMarshaller"/> nothing is freed.
+/// </summary>
+[CustomMarshaller(typeof(SessionDesc), MarshalMode.Default, typeof(FilledSessionDescMarshaller))]
+internal static unsafe class FilledSessionDescMarshaller
+{
+    public static SessionDescUnmanaged ConvertToUnmanaged(SessionDesc managed) => new()
+    {
+        structureSize = (nuint)sizeof(SessionDescUnmanaged)
+    };
+
+    public static SessionDesc ConvertToManaged(SessionDescUnmanaged unmanaged) => SessionDescMarshaller.ConvertToManaged(unmanaged);
+}
