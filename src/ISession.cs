@@ -104,6 +104,11 @@ public unsafe partial interface ISession
     ///     It is an error to create a composite component type that recursively
     ///     aggregates a single module more than once.
     /// </summary>
+    /// <remarks>
+    ///     Prefer the overload taking a span of <see cref="IComponentType"/>, which handles the pointers for you. The
+    ///     pointers passed here stay owned by the caller: ones from <see cref="ComWrappers.TryGetComInstance"/> come with
+    ///     a reference that has to be released with <see cref="Marshal.Release"/> after the call, or the component leaks.
+    /// </remarks>
     [PreserveSig]
     SlangResult CreateCompositeComponentType(
         nint* componentTypes,
