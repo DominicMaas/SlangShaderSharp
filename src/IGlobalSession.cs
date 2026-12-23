@@ -320,8 +320,11 @@ public partial interface IGlobalSession
     /// </remarks>
     /// <param name="argc">The number of command line arguments.</param>
     /// <param name="argv">An input array of command line arguments to parse.</param>
-    /// <param name="sessionDesc">A pointer to a SessionDesc struct to receive parsed session desc.</param>
-    /// <param name="auxAllocation">Auxiliary memory allocated to hold data used in the session desc.</param>
+    /// <param name="sessionDesc">Receives the parsed session desc. Anything already in it is ignored.</param>
+    /// <param name="auxAllocation">
+    ///     Auxiliary memory allocated to hold data used in the session desc. <paramref name="sessionDesc"/> is a copy, so
+    ///     this can be released with <see cref="Marshal.Release"/> right away. It leaks if it isn't.
+    /// </param>
     /// <returns>
     ///     <c>SLANG_OK</c> on success. A failure result if the session desc's <c>structureSize</c> is too
     ///     small, or if the parser reports an error, for example:
@@ -344,7 +347,7 @@ public partial interface IGlobalSession
     SlangResult ParseCommandLineArguments(
         int argc,
         [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)][In] string[] argv,
-        out SessionDesc sessionDesc,
+        [MarshalUsing(typeof(FilledSessionDescMarshaller))] ref SessionDesc sessionDesc,
         out nint auxAllocation);
 
     /// <summary>
@@ -429,4 +432,17 @@ public partial interface IGlobalSession
     SlangResult GetDownstreamCompilerPath(
         SlangPassThrough passThrough,
         out ISlangBlob path);
+}
+
+public static class IGlobalSessionExtensions
+{
+    extension(IGlobalSession globalSession)
+    {
+        /// <inheritdoc cref="IGlobalSession.ParseCommandLineArguments"/>
+        public SlangResult ParseCommandLineArguments(string[] argv, out SessionDesc sessionDesc, out nint auxAllocation)
+        {
+            sessionDesc = new SessionDesc();
+            return globalSession.ParseCommandLineArguments(argv.Length, argv, ref sessionDesc, out auxAllocation);
+        }
+    }
 }
